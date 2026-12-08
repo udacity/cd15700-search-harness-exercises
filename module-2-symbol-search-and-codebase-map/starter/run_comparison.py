@@ -65,6 +65,14 @@ def main() -> None:
             for agent in AGENTS:
                 print(f"Running {question['id']} with {agent}...")
                 run = summarize(run_agent(agent, question["question"], CODEBASE))
+                # Without working symbol tools, the symbol agent quietly falls back to grep, and its
+                # answers can still look right.
+                symbol_calls = [c for c in run["tool_calls"] if c["tool"].startswith("symbols_")]
+                if agent == "symbol-agent" and not any(c["status"] == "completed" for c in symbol_calls):
+                    print(
+                        "  Warning: no symbols_* tool call worked. Is the server registered in "
+                        'opencode.jsonc with "codemode": false, and does `python3 symbol_server.py` start?'
+                    )
                 trace_id = find_trace_id(client, run["session_id"])
                 rows.append(
                     {

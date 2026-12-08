@@ -1,6 +1,6 @@
 # Add Symbol Search and a Codebase Map to An Agent
 
-An invoicing assistant answers questions by grepping and reading whole files of its bookkeeping software, [python-accounting](https://github.com/ekmungai/python-accounting). That works, but it spends tokens on code it doesn't need. Your job is to let it navigate by pointer instead, then measure what changes.
+An invoicing assistant answers questions by grepping its bookkeeping software, [python-accounting](https://github.com/ekmungai/python-accounting), then reading a window of each file around what it found. It can't tell where a function starts or ends, so it reads generously and spends tokens on code it doesn't need. Your job is to let it navigate by pointer instead, then measure what changes.
 
 ## Exercise structure
 
@@ -34,11 +34,18 @@ An invoicing assistant answers questions by grepping and reading whole files of 
    bash setup_codebase.sh
    ```
 
-2. Set your keys for the model and for your Langfuse project.
+2. Set your keys for the model:
 
    ```bash
    export OPENAI_API_KEY=<your key>
    export OPENAI_BASE_URL=<your base URL>
+   ```
+
+   If you're working locally, also set your Langfuse keys:
+
+   > **Important:** don't set these in the Udacity workspace. They're already set there, and other values would send your traces somewhere else.
+
+   ```bash
    export LANGFUSE_PUBLIC_KEY=<your project's public key>
    export LANGFUSE_SECRET_KEY=<your project's secret key>
    export LANGFUSE_BASE_URL=<your Langfuse address>
