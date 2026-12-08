@@ -36,6 +36,16 @@ An invoicing assistant for a small business can search the code and documentatio
    export OPENAI_BASE_URL=<your base URL>
    ```
 
+   If you're working locally, also set your Langfuse keys:
+
+   > **Important:** don't set these in the Udacity workspace. They're already set there, and other values would send your traces somewhere else.
+
+   ```bash
+   export LANGFUSE_PUBLIC_KEY=<your project's public key>
+   export LANGFUSE_SECRET_KEY=<your project's secret key>
+   export LANGFUSE_BASE_URL=<your Langfuse address>
+   ```
+
 3. Run the five tasks:
 
    ```bash
