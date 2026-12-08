@@ -30,7 +30,13 @@ def run_agent(agent: str, question: str, codebase: Path) -> dict[str, Any]:
     )
     if not run.stdout:
         raise RuntimeError(f"opencode run printed nothing:\n{run.stderr}")
-    session_id = json.loads(run.stdout.splitlines()[0])["sessionID"]
+    # A failed run, like a wrong key or a used-up budget, still prints a session, so it would
+    # look like an agent that found nothing. OpenCode reports the failure as an "error" event.
+    events = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
+    errors = [event["error"] for event in events if event.get("type") == "error"]
+    if errors:
+        raise RuntimeError(f"opencode run failed: {errors[0].get('message', errors[0])}")
+    session_id = events[0]["sessionID"]
     # Write the export to a file, not a pipe: a large export read through a pipe
     # can come back cut off.
     with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output:
@@ -103,4 +109,5 @@ def find_trace_id(client: httpx.Client, session_id: str) -> str | None:
 def trace_url(client: httpx.Client, trace_id: str) -> str:
     """The link to a trace in the Langfuse UI."""
     project_id = client.get("/api/public/projects").json()["data"][0]["id"]
-    return f"{str(client.base_url).rstrip('/')}/project/{project_id}/traces/{trace_id}"
+    ui = os.environ.get("LANGFUSE_UI_URL") or str(client.base_url)
+    return f"{ui.rstrip('/')}/project/{project_id}/traces/{trace_id}"
