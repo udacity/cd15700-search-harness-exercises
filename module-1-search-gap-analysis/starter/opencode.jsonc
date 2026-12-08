@@ -16,5 +16,5 @@
     { "action": "grep", "resource": "*", "effect": "allow" }
   ],
   "default_agent": "baseline-agent"
-  // TODO: add the Langfuse plugin and OpenTelemetry export
+  // TODO: add the Langfuse plugin
 }

@@ -16,7 +16,6 @@
     { "action": "grep", "resource": "*", "effect": "allow" }
   ],
   "default_agent": "baseline-agent",
-  // TODO: add the Langfuse plugin and OpenTelemetry export
-  "experimental": { "openTelemetry": true },
-  "plugins": ["@langfuse/opencode-observability-plugin@0.5.2"]
+  // TODO: add the Langfuse plugin
+  "plugins": ["@langfuse/opencode-observability-plugin@0.6.0"]
 }
