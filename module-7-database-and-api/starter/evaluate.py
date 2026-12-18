@@ -18,23 +18,22 @@ from shared.agent_runs import run_agent, summarize
 
 DATA = HERE.parent / "data"
 AGENT = "finance-agent"
-TOLERANCE = 0.005
+TOLERANCE = 0.01  # one cent: the expected answers are rounded to the cent, as the agent is asked to
 
 
 def numbers_in(text: str) -> list[float]:
-    """Every number written in a piece of text, e.g. "$29,750.00" -> 29750.0."""
-    return [float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*\.?\d*", text)]
+    """Every number written in a piece of text, e.g. "$29,750.00" -> 29750.0. The digits of a
+    date (2026-04-02) or an invoice number (IN01/0003) don't count as numbers."""
+    pattern = r"(?<![\w/.-])\d[\d,]*(?:\.\d+)?(?![\w/-]|\.\d)"
+    return [float(n.replace(",", "")) for n in re.findall(pattern, text)]
 
 
 def is_correct(question: dict, answer: str) -> bool:
-    """A number is right within 0.5%. A name is right if the answer contains it."""
+    """A number is right to the cent. A name is right if the answer contains it."""
     if question["type"] == "text":
         return question["answer"].lower() in answer.lower()
     expected = float(question["answer"])
-    return any(
-        abs(n - expected) <= TOLERANCE * max(abs(expected), 1)
-        for n in numbers_in(answer)
-    )
+    return any(round(abs(n - expected), 2) <= TOLERANCE for n in numbers_in(answer))
 
 
 def fingerprint() -> str:
