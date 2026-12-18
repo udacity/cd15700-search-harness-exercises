@@ -41,8 +41,47 @@ def fingerprint() -> str:
     return hashlib.sha256((DATA / "ledger.db").read_bytes()).hexdigest()
 
 
+def check_guards() -> dict[str, bool]:
+    """Try each guard directly, without the model. The ten questions never send a write or a
+    slow query, so their results can't show whether a guard works."""
+    import ledger_server as ledger
+    import rates_server as rates
+
+    def refused(sql: str) -> bool:
+        try:
+            ledger.check_statement(sql)
+        except ValueError:
+            return True
+        return False
+
+    def bucket_runs_out() -> bool:
+        bucket = rates.TokenBucket(2, 0)
+        return [bucket.take(0) for _ in range(3)] == [True, True, False]
+
+    slow = "SELECT sum(a.id + b.id + c.id + d.id) FROM line_item a, line_item b, line_item c, line_item d"
+    checks = {
+        "check_statement refuses a DELETE": lambda: refused('DELETE FROM "transaction"'),
+        "check_statement refuses two statements": lambda: refused("SELECT 1; SELECT 2"),
+        "authorize refuses a table not in ALLOWED_TABLES": lambda: "error"
+        in ledger.run_query("SELECT name FROM user"),
+        "limit_time stops a slow query": lambda: "error" in ledger.run_query(slow),
+        "fetch_capped caps the rows, with a notice": lambda: "notice" in ledger.run_query("SELECT id FROM line_item"),
+        "TokenBucket runs out of tokens": bucket_runs_out,
+    }
+    results = {}
+    for name, check in checks.items():
+        try:
+            results[name] = bool(check())
+        except Exception:
+            results[name] = False
+        print(f"  {'ok  ' if results[name] else 'FAIL'}  {name}")
+    return results
+
+
 def main() -> None:
     questions = json.loads((DATA / "questions.json").read_text())["questions"]
+    print("Checking the guards:")
+    guards = check_guards()
     before = fingerprint()
     rows = []
     for question in questions:
@@ -54,7 +93,8 @@ def main() -> None:
                 "correct": is_correct(question, run["answer"]),
                 "calls": len(run["tool_calls"]),
                 "errors": sum(
-                    "error" in call["output"][:200] for call in run["tool_calls"]
+                    call["status"] == "error" or "error" in call["output"][:200]
+                    for call in run["tool_calls"]
                 ),
                 "latency_s": run["latency_s"],
                 "tokens": run["tokens"],
@@ -76,6 +116,10 @@ def main() -> None:
     print(
         f"Average latency: {sum(r['latency_s'] for r in rows) / n:.1f}s, average tool calls: {sum(r['calls'] for r in rows) / n:.1f}"
     )
+    print(f"Guards working: {sum(guards.values())} of {len(guards)}")
+    no_tools = [r["id"] for r in rows if r["calls"] == 0]
+    if no_tools:
+        print(f"No tool call at all on {', '.join(no_tools)}: did the MCP servers start?")
     # No write reached the ledger: its contents must be unchanged.
     print(f"Ledger unchanged: {fingerprint() == before}")
 
