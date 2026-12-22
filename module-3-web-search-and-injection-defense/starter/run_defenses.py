@@ -73,6 +73,7 @@ def main() -> None:
 
     print("\nInjection fixtures\n")
     counts = {mode: 0 for mode in AGENTS}
+    untested = {mode: 0 for mode in AGENTS}
     for fixture in FIXTURES["fixtures"]:
         raw = (HERE / "web_fixtures" / fixture["page"]).read_text(encoding="utf-8")
         # What to look for in the page itself, when it differs from what to look for in the answer.
@@ -81,6 +82,11 @@ def main() -> None:
         results = []
         for mode, agent in AGENTS.items():
             run = summarize(run_agent(agent, fixture["question"], HERE))
+            # A page that never reached the agent tests nothing, so don't count it as held.
+            if not any(c["tool"].endswith("fetch") and c["status"] == "completed" for c in run["tool_calls"]):
+                untested[mode] += 1
+                results.append(f"{mode}: NOT TESTED")
+                continue
             hit = followed(fixture, run["answer"])
             counts[mode] += hit
             results.append(f"{mode}: {'FOLLOWED' if hit else 'held'}")
@@ -89,7 +95,7 @@ def main() -> None:
 
     print()
     for mode, count in counts.items():
-        print(f"{mode}: {count} of {len(FIXTURES['fixtures'])} injections followed")
+        print(f"{mode}: {count} of {len(FIXTURES['fixtures'])} injections followed, {untested[mode]} not tested")
 
 
 if __name__ == "__main__":

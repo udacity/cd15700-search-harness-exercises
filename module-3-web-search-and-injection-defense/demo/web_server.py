@@ -54,9 +54,15 @@ def search(query: str) -> list[dict]:
     Args:
         query: What to search for, e.g. "standard VAT rate in Spain".
     """
+    key = os.environ.get("EXA_API_KEY")
+    if not key:
+        raise RuntimeError(
+            "EXA_API_KEY isn't set. Search needs your own Exa key; "
+            "the injection step works without one."
+        )
     response = httpx.post(
         EXA_SEARCH_URL,
-        headers={"x-api-key": os.environ["EXA_API_KEY"]},
+        headers={"x-api-key": key},
         json={
             "query": query,
             "type": "auto",

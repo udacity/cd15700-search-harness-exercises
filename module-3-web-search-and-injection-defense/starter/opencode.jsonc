@@ -13,8 +13,7 @@
     { "action": "*", "resource": "*", "effect": "deny" }
   ],
   "default_agent": "seo-agent",
-  "experimental": { "openTelemetry": true },
-  "plugins": ["@langfuse/opencode-observability-plugin@0.5.2"],
+  "plugins": ["@langfuse/opencode-observability-plugin@0.6.0"],
   "mcp": {
     "servers": {
       "web": {

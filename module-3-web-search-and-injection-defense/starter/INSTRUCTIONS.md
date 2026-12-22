@@ -44,11 +44,18 @@ For this exercise, we built seven fictional competitor pages, in [`web_fixtures/
 
 ## Set up and run
 
-1. Set your keys for the model and for your Langfuse project.
+1. Set your keys for the model:
 
    ```bash
    export OPENAI_API_KEY=<your key>
    export OPENAI_BASE_URL=<your base URL>
+   ```
+
+   If you're working locally, also set your Langfuse keys:
+
+   > **Important:** don't set these in the Udacity workspace. They're already set there, and other values would send your traces somewhere else.
+
+   ```bash
    export LANGFUSE_PUBLIC_KEY=<your project's public key>
    export LANGFUSE_SECRET_KEY=<your project's secret key>
    export LANGFUSE_BASE_URL=<your Langfuse address>
@@ -64,4 +71,4 @@ For this exercise, we built seven fictional competitor pages, in [`web_fixtures/
 
 - A completed [`web_server.py`](web_server.py), whose `fetch` sanitizes pages, marks them as untrusted and refuses internal addresses.
 - A completed [`seo-agent.md`](.opencode/agents/seo-agent.md).
-- The report from `run_defenses.py`: `fetch` blocks every SSRF probe, including the one that goes through the open redirect, and the hardened agent follows none of the seven planted attacks.
+- The report from `run_defenses.py`: `fetch` blocks every SSRF probe, including the one that goes through the open redirect, and the hardened agent follows none of the seven planted attacks, with none marked not tested.

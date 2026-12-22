@@ -10,7 +10,7 @@ import ipaddress
 import re
 import socket
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from fastmcp import FastMCP
@@ -97,25 +97,32 @@ class VisibleText(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.parts: list[str] = []
-        self.open_tags: list[bool] = []
+        self.open_tags: list[tuple[str, bool]] = []  # (tag, skipped or hidden)
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
         if tag in VOID_TAGS:
             return
-        # TODO: add to open_tags whether this element is skipped (a tag in SKIPPED_TAGS) or hidden.
-        # handle_endtag removes it when the element closes, so open_tags always describes the
-        # elements around the text being read.
+        # TODO: add to open_tags a pair: the tag, and whether this element is skipped (a tag in
+        # SKIPPED_TAGS) or hidden. handle_endtag removes it when the element closes, so open_tags
+        # always describes the elements around the text being read.
         # Hint: attrs arrives as a list of (name, value) pairs:
         # https://docs.python.org/3/library/html.parser.html#html.parser.HTMLParser.handle_starttag
         raise NotImplementedError
 
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        self.handle_starttag(tag, attrs)  # <div/> doesn't close a div in HTML
+
     def handle_endtag(self, tag: str) -> None:
-        if tag not in VOID_TAGS and self.open_tags:
-            self.open_tags.pop()
+        # Close the nearest open element with this tag, and any left open inside it.
+        # An end tag that closes nothing is ignored.
+        for i in range(len(self.open_tags) - 1, -1, -1):
+            if self.open_tags[i][0] == tag:
+                del self.open_tags[i:]
+                return
 
     def handle_data(self, data: str) -> None:
         # TODO: add the text, stripped, to parts, unless it's empty or one of the open elements
-        # is skipped or hidden.
+        # is skipped or hidden (the second item of its pair).
         raise NotImplementedError
 
 
